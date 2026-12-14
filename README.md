@@ -37,20 +37,6 @@ This implementation follows the constrained version of mixed continuous/discrete
 - Periodic checkpoint saving to disk (`checkpoint_every`, `checkpoint_path`)
 - Plot directly from a saved checkpoint JSON (`ArchiveSnapshot.plot_json(...)`)
 
-## Installation
-
-### Local (from source)
-
-```bash
-pip install -e .
-```
-
-With plotting support:
-
-```bash
-pip install -e ".[plot]"
-```
-
 ### Dependencies
 
 - `numpy` (required)
