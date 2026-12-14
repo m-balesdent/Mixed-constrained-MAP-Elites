@@ -10,6 +10,11 @@ A small, readable Python implementation of **MAP-Elites** (Quality-Diversity) fo
 
 This repository is intentionally lightweight and teaching-oriented, while still being usable for experiments.
 
+## Documentation
+
+- **API documentation (HTML):** [`docs/index.html`](docs/index.html)
+- If you enable GitHub Pages (from `/docs`), this becomes a web page (replace the URL): `https://<your-username>.github.io/MAPElites/`
+
 ## Reference
 
 This implementation follows the MAP-Elites idea (Algorithm 2 style) as used in:
@@ -217,15 +222,13 @@ It demonstrates:
 └── pyproject.toml
 ```
 
-## Documentation
-
-A lightweight static documentation page is available in `docs/index.html`.
-
-If you enable GitHub Pages for this repository (Settings -> Pages -> Deploy from branch -> `/docs`), this page can be published as a simple project site.
-
 ## Notes / limitations
 
 - Archive binning is **rectangular** (regular grid per feature).
 - Only inequality constraints of the form `g(x) <= constraint_tolerance` are supported directly.
 - For minimization, the reported QD score uses `sum(-objective)` over filled bins (offset `0` convention).
 - This is a compact educational implementation (not a full-featured QD framework).
+
+## License
+
+MIT (see `LICENSE`).
