@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QD / MAP-Elites - Documentation</title>
+  <style>
+    :root {
+      --bg: #f7f8fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #5b6472;
+      --border: #dbe2ea;
+      --accent: #1f5fbf;
+      --accent-soft: #eaf2ff;
+      --code-bg: #f3f5f8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.55;
+      color: var(--text);
+      background: var(--bg);
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 20px 48px; }
+    header {
+      background: linear-gradient(135deg, #173f75, #2a67b8);
+      color: white;
+      padding: 28px 24px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+      box-shadow: 0 6px 20px rgba(20, 40, 80, 0.12);
+    }
+    header h1 { margin: 0 0 8px; font-size: 2rem; }
+    header p { margin: 0; color: #e8f0ff; max-width: 900px; }
+    .grid { display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: start; }
+    nav, section { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+    nav { position: sticky; top: 16px; padding: 16px 16px 10px; }
+    nav h2 { margin: 0 0 10px; font-size: 1rem; }
+    nav ul { margin: 0; padding-left: 18px; }
+    nav li { margin: 7px 0; }
+    nav a { color: var(--accent); text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    main { min-width: 0; }
+    section { padding: 22px 24px; margin-bottom: 18px; }
+    h2 { margin: 0 0 12px; font-size: 1.35rem; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    h3 { margin: 20px 0 8px; font-size: 1.05rem; }
+    p { margin: 10px 0; }
+    ul, ol { margin: 8px 0 12px; }
+    li { margin: 5px 0; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 0.94em;
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 5px;
+      border: 1px solid #e6e9ee;
+    }
+    pre {
+      background: #1f2937;
+      color: #f3f6fb;
+      padding: 14px 16px;
+      border-radius: 10px;
+      overflow-x: auto;
+      border: 1px solid #2f3a4a;
+      margin: 10px 0 14px;
+    }
+    pre code { background: transparent; border: 0; padding: 0; color: inherit; font-size: 0.92rem; line-height: 1.45; }
+    .note, .warn { padding: 12px 14px; border-radius: 8px; margin: 12px 0; border: 1px solid; }
+    .note { background: #f2f8f4; border-color: #cfe7d8; color: #1d5e38; }
+    .warn { background: #fff9e8; border-color: #f0dfad; color: #7a5600; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 0.96rem; }
+    th, td { text-align: left; vertical-align: top; padding: 9px 10px; border: 1px solid var(--border); }
+    th { background: #f6f8fb; }
+    .muted { color: var(--muted); }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.82rem; background: var(--accent-soft); color: #1d4f99; border: 1px solid #d5e6ff; margin-right: 6px; }
+    footer { margin-top: 10px; color: var(--muted); font-size: 0.92rem; padding: 4px 2px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } nav { position: static; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>MAP-Elites (QD)</h1>
+      <p>
+        Small Python implementation of a MAP-Elites loop for <strong>Quality-Diversity (QD)</strong> optimization
+        with <strong>mixed variables</strong> (continuous, integer/discrete, categorical) and
+        <strong>inequality constraints</strong>.
+      </p>
+    </header>
+
+    <div class="grid">
+      <nav>
+        <h2>Contents</h2>
+        <ul>
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#quick-start">Quick start</a></li>
+          <li><a href="#search-space">Search space variables</a></li>
+          <li><a href="#evaluation">Evaluation function contract</a></li>
+          <li><a href="#map-elites">MAP-Elites parameters</a></li>
+          <li><a href="#results">Results and plotting</a></li>
+          <li><a href="#post-treatment">Access elites for post-treatment</a></li>
+          <li><a href="#snapshots">Snapshots (post-treatment)</a></li>
+          <li><a href="#checkpoints">Periodic checkpoints (save to disk)</a></li>
+          <li><a href="#example">Single example</a></li>
+          <li><a href="#structure">Project structure</a></li>
+          <li><a href="#notes">Notes / limitations</a></li>
+        </ul>
+      </nav>
+
+      <main>
+        <section id="overview">
+          <h2>Overview</h2>
+          <p>
+            MAP-Elites is a Quality-Diversity algorithm. Instead of returning only one best solution,
+            it builds an <em>archive</em> (map) of high-quality solutions that are diverse according to
+            user-defined <strong>feature descriptors</strong>.
+          </p>
+          <ul>
+            <li><span class="pill">Objective</span> Quality metric (minimized by default).</li>
+            <li><span class="pill">Features</span> Axes of the QD map (diversity descriptors).</li>
+            <li><span class="pill">Archive</span> Discretized feature grid; one elite per bin.</li>
+            <li><span class="pill">Constraints</span> Infeasible solutions are rejected (<code>g(x) &lt;= 0</code> by default).</li>
+          </ul>
+          <p>
+            <strong>Reference (paper):</strong> Brevault, L., &amp; Balesdent, M. (2024).
+            Bayesian Quality-Diversity approaches for constrained optimization problems with mixed continuous, discrete and categorical variables.
+            <em>Engineering Applications of Artificial Intelligence</em>, 133, 108118.
+          </p>
+        </section>
+
+        <section id="quick-start">
+          <h2>Quick start</h2>
+          <p>Run the single provided example from the repository root:</p>
+          <pre><code>python3 examples/mixed_qd_example.py</code></pre>
+          <p>The example includes:</p>
+          <ul>
+            <li>2 continuous variables (<code>x</code>, <code>y</code>)</li>
+            <li>1 discrete ordered variable (<code>n</code>)</li>
+            <li>1 categorical variable (<code>mode</code>)</li>
+            <li>2 features (<code>f1</code>, <code>f2</code>)</li>
+            <li>2 inequality constraints (<code>g1</code>, <code>g2</code>)</li>
+          </ul>
+        </section>
+
+        <section id="search-space">
+          <h2>Search space variables</h2>
+          <p>A candidate solution (genome) is a Python dictionary, e.g. <code>{"x": 0.5, "y": -1.0, "n": 3, "mode": "mid"}</code>.</p>
+          <table>
+            <thead>
+              <tr><th>Type</th><th>Use for</th><th>Constructor</th><th>Mutation</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Continuous</code></td>
+                <td>Real values</td>
+                <td><code>Continuous("x", low, high)</code></td>
+                <td>Gaussian noise (scaled by <code>sigma * range</code>), then clipped to bounds.</td>
+              </tr>
+              <tr>
+                <td><code>Integer</code></td>
+                <td>Ordered discrete/integer values</td>
+                <td><code>Integer("n", low, high)</code></td>
+                <td><code>distance</code> (local) or <code>uniform</code> (global) over admissible levels.</td>
+              </tr>
+              <tr>
+                <td><code>Categorical</code></td>
+                <td>Unordered symbolic choices</td>
+                <td><code>Categorical("mode", ["a","b"])</code></td>
+                <td>Uniform random choice among other categories.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="evaluation">
+          <h2>Evaluation function contract</h2>
+          <p>
+            The evaluation function is called once per candidate. It receives one argument: the candidate
+            <code>genome</code> (a Python dictionary whose keys are the variable names defined in <code>space</code>).
+            It must return exactly <code>(objective, features, constraints)</code>.
+          </p>
+          <table>
+            <thead>
+              <tr><th>Return value</th><th>Type</th><th>Meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>objective</code></td><td><code>float</code></td><td>Value to optimize (minimized by default).</td></tr>
+              <tr><td><code>features</code></td><td><code>dict[str, float]</code></td><td>Feature descriptors used for archive binning (2 features in the example).</td></tr>
+              <tr><td><code>constraints</code></td><td><code>dict[str, float]</code></td><td>Inequality constraints. Feasible when each value is <code>&lt;= constraint_tolerance</code>.</td></tr>
+            </tbody>
+          </table>
+
+          <h3>API example</h3>
+          <pre><code>def evaluate(genome):
+    # 1) Read decision variables (keys match the names in `space`)
+    x = float(genome["x"])      # continuous
+    y = float(genome["y"])      # continuous
+    n = int(genome["n"])        # discrete / ordered integer
+    mode = genome["mode"]       # categorical
+
+    # 2) Objective to minimize
+    objective = (x - 1.0)**2 + (y + 0.5)**2 + 0.1 * (n - 2)**2
+
+    # 3) Two feature descriptors (QD map axes)
+    features = {
+        "f1": x + 0.2 * n,
+        "f2": y - 0.1 * n,
+    }
+
+    # 4) Two inequality constraints (feasible when g(x) <= 0)
+    mode_penalty = 0.2 if mode == "high" else 0.0
+    constraints = {
+        "g1": x + y - 2.0,
+        "g2": (x**2 + y**2) - 3.0 - mode_penalty,
+    }
+
+    # Return order matters: (objective, features, constraints)
+    return objective, features, constraints</code></pre>
+
+          <div class="warn">
+            Feature names in the returned <code>features</code> dict must match the names used in
+            <code>feature_bounds</code> and <code>feature_bins</code>.
+          </div>
+        </section>
+
+        <section id="map-elites">
+          <h2>MAP-Elites parameters</h2>
+          <p>The main API entry point is the <code>MAPElites</code> class. The constructor signature is:</p>
+          <pre><code>MAPElites(
+    space,
+    evaluate,
+    feature_bounds,
+    feature_bins,
+    *,
+    initial_DoE_size=100,
+    population_size=None,      # defaults to initial_DoE_size
+    n_generations=200,
+    mutation_rate=None,        # defaults to 1 / n_variables
+    sigma=0.1,
+    discrete_mutation="distance",  # or "uniform"
+    constraint_tolerance=0.0,
+    minimize=True,
+    seed=None,
+    max_evaluations=None,
+    snapshot_every=None,
+    snapshot_iterations=None,
+    snapshot_on_final=True,
+    initial_archive=None,
+    initial_archive_mode="copy",   # or "reevaluate"
+    checkpoint_every=None,
+    checkpoint_path=None,
+    checkpoint_on_final=True,
+)</code></pre>
+          <p class="muted">
+            Note: the <code>*</code> in the signature means the arguments after it are keyword-only (they must be passed as <code>name=value</code>).
+          </p>
+
+          <h3>Parameter description</h3>
+          <table>
+            <thead>
+              <tr><th>Parameter</th><th>Type / default</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>space</code></td>
+                <td>list of dimensions / <code>SearchSpace</code></td>
+                <td>Search-space definition. Use <code>Continuous</code>, <code>Integer</code>, and/or <code>Categorical</code> variables. This defines the genome keys expected by <code>evaluate()</code>.</td>
+              </tr>
+              <tr>
+                <td><code>evaluate</code></td>
+                <td>callable</td>
+                <td>User evaluation function. Called as <code>evaluate(genome)</code> and must return <code>(objective, features, constraints)</code>.</td>
+              </tr>
+              <tr>
+                <td><code>feature_bounds</code></td>
+                <td><code>dict[str, tuple[float, float]]</code></td>
+                <td>Bounds for each feature axis of the archive map, e.g. <code>{"f1": (-1, 1), "f2": (0, 5)}</code>. The keys define the archive feature names and order.</td>
+              </tr>
+              <tr>
+                <td><code>feature_bins</code></td>
+                <td><code>dict[str, int | sequence]</code></td>
+                <td>Discretization per feature. Use an integer for uniform bins (e.g. <code>20</code>) or an explicit list of bin edges for custom boundaries.</td>
+              </tr>
+              <tr>
+                <td><code>initial_DoE_size</code></td>
+                <td><code>int</code>, default <code>100</code></td>
+                <td>Number of initial candidates sampled/evaluated before the main MAP-Elites loop (generation 0). Continuous variables are sampled with LHS.</td>
+              </tr>
+              <tr>
+                <td><code>population_size</code></td>
+                <td><code>int | None</code>, default <code>None</code></td>
+                <td>Number of offspring generated and evaluated at each generation. If <code>None</code>, it defaults to <code>initial_DoE_size</code>.</td>
+              </tr>
+              <tr>
+                <td><code>n_generations</code></td>
+                <td><code>int</code>, default <code>200</code></td>
+                <td>Number of MAP-Elites generations (iterations) to run after the initial DoE.</td>
+              </tr>
+              <tr>
+                <td><code>mutation_rate</code></td>
+                <td><code>float | None</code>, default <code>None</code></td>
+                <td>Probability of mutating each variable independently. If <code>None</code>, uses <code>1 / n_variables</code> (on average one variable mutated per offspring).</td>
+              </tr>
+              <tr>
+                <td><code>sigma</code></td>
+                <td><code>float</code>, default <code>0.1</code></td>
+                <td>Mutation scale for continuous variables, expressed as a fraction of each variable range (Gaussian standard deviation = <code>sigma * (high-low)</code>).</td>
+              </tr>
+              <tr>
+                <td><code>discrete_mutation</code></td>
+                <td><code>str</code>, default <code>"distance"</code></td>
+                <td>Mutation mode for ordered <code>Integer</code> variables: <code>"distance"</code> (nearby levels more likely) or <code>"uniform"</code> (any other level equally likely). Categorical variables always mutate uniformly among other categories.</td>
+              </tr>
+              <tr>
+                <td><code>constraint_tolerance</code></td>
+                <td><code>float</code>, default <code>0.0</code></td>
+                <td>Feasibility threshold for inequality constraints. A solution is feasible when every constraint satisfies <code>g(x) &lt;= constraint_tolerance</code>.</td>
+              </tr>
+              <tr>
+                <td><code>minimize</code></td>
+                <td><code>bool</code>, default <code>True</code></td>
+                <td>Optimization direction. If <code>True</code>, lower objective is better. If <code>False</code>, higher objective is better.</td>
+              </tr>
+              <tr>
+                <td><code>seed</code></td>
+                <td><code>int | None</code>, default <code>None</code></td>
+                <td>Random seed for NumPy RNG. Set it to reproduce the same run.</td>
+              </tr>
+              <tr>
+                <td><code>max_evaluations</code></td>
+                <td><code>int | None</code>, default <code>None</code></td>
+                <td>Optional hard budget on the total number of evaluations. The run stops early when the budget is reached.</td>
+              </tr>
+              <tr>
+                <td><code>snapshot_every</code></td>
+                <td><code>int | None</code>, default <code>None</code></td>
+                <td>If set, save a snapshot of the QD map (archive state) every N generations (and at generation 0). Useful for post-treatment and for plotting intermediate maps.</td>
+              </tr>
+              <tr>
+                <td><code>snapshot_iterations</code></td>
+                <td><code>sequence[int] | None</code>, default <code>None</code></td>
+                <td>Explicit generation numbers at which to save snapshots of the QD map (archive state), e.g. <code>[0, 10, 50, 100]</code>.</td>
+              </tr>
+              <tr>
+                <td><code>snapshot_on_final</code></td>
+                <td><code>bool</code>, default <code>True</code></td>
+                <td>When snapshots are enabled, also save a snapshot of the final QD map (archive state) if it was not already saved.</td>
+              </tr>
+              <tr>
+                <td><code>initial_archive</code></td>
+                <td><code>Archive | ArchiveSnapshot | dict | str | Path | None</code>, default <code>None</code></td>
+                <td>
+                  Optional pre-saved QD map used as a hot start. If provided, initialization uses this archive instead of the default LHS DoE.
+                  Accepted inputs: an <code>Archive</code>, an <code>ArchiveSnapshot</code>, a snapshot dictionary, or a path to a JSON snapshot file.
+                </td>
+              </tr>
+              <tr>
+                <td><code>initial_archive_mode</code></td>
+                <td><code>str</code>, default <code>"copy"</code></td>
+                <td>
+                  How to use <code>initial_archive</code>: <code>"copy"</code> imports stored elites directly (no re-evaluation, no evaluation budget consumed),
+                  or <code>"reevaluate"</code> re-evaluates the stored genomes with the current <code>evaluate()</code> function.
+                </td>
+              </tr>
+              <tr>
+                <td><code>checkpoint_every</code></td>
+                <td><code>int | None</code>, default <code>None</code></td>
+                <td>
+                  Period (in generations) for saving the current QD map to disk as a JSON snapshot checkpoint.
+                  Useful for long runs: if the process is interrupted/killed, the last checkpoint file is still available.
+                  Requires <code>checkpoint_path</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>checkpoint_path</code></td>
+                <td><code>str | Path | None</code>, default <code>None</code></td>
+                <td>
+                  Output path for checkpoint files. You can include placeholders <code>{generation}</code> and <code>{evaluations}</code>,
+                  e.g. <code>"checkpoints/qd_{generation:05d}.json"</code>. If no placeholder is used, the same file is overwritten at each checkpoint.
+                </td>
+              </tr>
+              <tr>
+                <td><code>checkpoint_on_final</code></td>
+                <td><code>bool</code>, default <code>True</code></td>
+                <td>
+                  When checkpointing is enabled, also save a final checkpoint at the end of a normal run (if that final generation was not already checkpointed).
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="results">
+          <h2>Results and plotting</h2>
+          <pre><code>result = me.run()
+
+print(result.evaluations)
+print(result.coverage)          # fraction of filled bins
+print(result.qd_score)          # QD score (offset=0 convention)
+best = result.best()            # best feasible elite (or None)
+
+# Plot (requires matplotlib)
+result.plot(save_path="qd_map.pdf", annotate_best=True, cmap="viridis")
+result.plot_convergence(save_path="qd_convergence.pdf", show_best_objective=True)
+
+# Plot a stored QD-map snapshot (same cmap argument is available)
+result.plot_map(20, save_path="qd_map_iter_20.pdf", cmap="viridis")
+
+# Optional: logarithmic colormap scale (requires strictly positive objective values)
+# result.plot(cmap="viridis", log_scale=True)
+# Or pass a matplotlib norm object:
+# from matplotlib.colors import LogNorm
+# result.plot(cmap="viridis", norm=LogNorm())</code></pre>
+          <p class="muted">
+            You can choose the QD map colormap with <code>cmap</code> (matplotlib colormap name or object), e.g.
+            <code>"viridis"</code>, <code>"plasma"</code>, <code>"cividis"</code>. The same argument works for
+            <code>result.plot(...)</code> and <code>result.plot_map(...)</code>.
+            For a log-scale colormap, use <code>log_scale=True</code> (or pass <code>norm=...</code>).
+            Log scale requires strictly positive objective values in the plotted bins.
+          </p>
+          <p>
+            For minimization, the reported QD score uses <code>sum(-objective)</code> over filled cells (higher is better).
+          </p>
+        </section>
+
+        <section id="post-treatment">
+          <h2>Access elites for post-treatment</h2>
+          <p>
+            After a run, the QD map is stored in <code>result.archive</code>. Each filled bin contains one
+            <code>Elite</code> object with the optimization variables (<code>genome</code>), objective value,
+            feature descriptors, constraints, and bin index.
+          </p>
+
+          <h3>Access the final archive</h3>
+          <pre><code>result = me.run()
+
+# Best elite (global best objective among feasible elites)
+best = result.best()
+if best is not None:
+    print(best.objective)    # scalar objective
+    print(best.genome)       # dict of optimization variables (x, n, mode, ...)
+    print(best.features)     # dict of feature values (QD descriptors)
+    print(best.constraints)  # dict of constraint values g(x)
+    print(best.bin_index)    # archive bin index (tuple)
+
+# Iterate over all elites in the final QD map
+for elite in result.archive.elites():
+    x = elite.genome          # optimization variables
+    fobj = elite.objective    # objective
+    feats = elite.features    # features
+    cons = elite.constraints  # constraints
+    # ... post-treatment (export, plotting, local search, etc.)
+</code></pre>
+
+          <h3>Access a stored snapshot (intermediate QD map)</h3>
+          <p>
+            If snapshots were enabled, you can reconstruct the archive at a given iteration and access the elites
+            in the same way.
+          </p>
+          <pre><code># Archive reconstructed from a saved QD-map snapshot
+archive_20 = result.get_archive(20)
+
+for elite in archive_20.elites():
+    print(elite.genome, elite.objective, elite.features, elite.constraints)</code></pre>
+
+          <h3>Export to a table (CSV / pandas)</h3>
+          <p>
+            For post-treatment in Python, <code>result.as_dataframe()</code> returns a pandas DataFrame (if pandas is installed)
+            or a plain list of dictionaries. Column names are prefixed with <code>x.</code>, <code>feat.</code>, and <code>constr.</code>.
+          </p>
+          <pre><code>df = result.as_dataframe()  # pandas DataFrame if available, else list[dict]
+
+# If pandas is available:
+# df.to_csv("qd_elites.csv", index=False)
+# df[["objective", "feat.f1", "feat.f2", "x.x", "x.n"]].head()</code></pre>
+        </section>
+
+        <section id="snapshots">
+          <h2>Snapshots (post-treatment)</h2>
+          <p>
+            A snapshot is a saved copy of the QD map (archive state) at a given generation/iteration
+            (including elites, objectives, features, constraints, and archive metadata). Snapshots let you
+            analyze or plot intermediate maps later (post-treatment), not only the final map.
+          </p>
+          <pre><code>me = MAPElites(..., snapshot_every=20)
+result = me.run()
+
+result.snapshot_iterations()      # e.g. [0, 20, 40, ...]
+snap = result.get_snapshot(20)    # snapshot metadata + cells
+archive_20 = result.get_archive(20)
+
+# Save a snapshot to JSON (can be reused later for hot-start initialization)
+snap.save_json("qd_map_iter_20.json")
+
+result.plot_map(20, save_path="qd_map_iter_20.pdf", cmap="viridis")
+
+# Same plotting from a saved checkpoint/snapshot JSON file on disk
+from qd import ArchiveSnapshot
+ArchiveSnapshot.plot_json("qd_checkpoint.json", cmap="viridis", save_path="qd_checkpoint.pdf")
+# Optional log-scale colormap for checkpoint plotting too:
+# ArchiveSnapshot.plot_json("qd_checkpoint.json", cmap="viridis", log_scale=True)</code></pre>
+          <p class="muted">Generation <code>0</code> is the state after initialization (LHS DoE by default, or a loaded QD map when using hot start).</p>
+
+          <h3>Hot start from a saved QD map</h3>
+          <p>
+            You can initialize a new run from a pre-saved QD map instead of using the default LHS initialization.
+            Use <code>initial_archive</code> with either <code>"copy"</code> (no re-evaluation) or <code>"reevaluate"</code>.
+          </p>
+          <pre><code># Default initialization (LHS)
+me = MAPElites(..., initial_DoE_size=80)
+
+# Hot start from a saved QD map snapshot (no re-evaluation)
+me = MAPElites(
+    ...,
+    initial_archive="qd_map_iter_20.json",
+    initial_archive_mode="copy",
+)
+
+# Hot start but re-evaluate imported genomes with the current evaluate() function
+me = MAPElites(
+    ...,
+    initial_archive="qd_map_iter_20.json",
+    initial_archive_mode="reevaluate",
+)</code></pre>
+        </section>
+
+        <section id="checkpoints">
+          <h2>Periodic checkpoints (save to disk)</h2>
+          <p>
+            In-memory snapshots are useful during a run, but they are lost if the Python process is killed.
+            To protect long runs, use periodic checkpoints: the current QD map is written to a JSON file on disk.
+          </p>
+          <pre><code>me = MAPElites(
+    ...,
+    n_generations=10000,
+    checkpoint_every=100,                         # save every 100 generations
+    checkpoint_path="checkpoints/qd_{generation:05d}.json",
+    checkpoint_on_final=True,
+)
+
+result = me.run()  # if interrupted, the last checkpoint file remains on disk</code></pre>
+          <p>
+            You can later reload a checkpoint as a normal snapshot, plot it, and even use it as a hot start:
+          </p>
+          <pre><code>from qd import ArchiveSnapshot, MAPElitesResult
+
+# Load and plot a saved checkpoint (same plotting options as result.plot_map)
+snap = ArchiveSnapshot.load_json("checkpoints/qd_00100.json")
+archive = snap.to_archive()
+snap.plot(cmap="viridis", log_scale=False, save_path="qd_checkpoint_100.pdf")
+
+# Or directly:
+# MAPElitesResult.plot_checkpoint("checkpoints/qd_00100.json", cmap="viridis")
+# ArchiveSnapshot.plot_json("checkpoints/qd_00100.json", cmap="viridis")
+
+# Resume / hot start from that checkpoint
+me2 = MAPElites(..., initial_archive="checkpoints/qd_00100.json", initial_archive_mode="copy")</code></pre>
+        </section>
+
+        <section id="example">
+          <h2>Single example</h2>
+          <p>The repository includes one example script: <code>examples/mixed_qd_example.py</code>.</p>
+          <pre><code>from qd import Categorical, Continuous, Integer, MAPElites
+
+space = [
+    Continuous("x", -2.0, 2.0),
+    Continuous("y", -2.0, 2.0),
+    Integer("n", 1, 5),
+    Categorical("mode", ["low", "mid", "high"]),
+]
+
+# evaluate(genome) must return:
+#   objective (float), features (dict with 2 entries), constraints (dict with 2 entries)
+
+me = MAPElites(
+    space=space,
+    evaluate=evaluate,
+    feature_bounds={"f1": (-3.0, 4.0), "f2": (-3.0, 3.0)},
+    feature_bins={"f1": 20, "f2": 20},
+    initial_DoE_size=80,
+    population_size=80,
+    n_generations=100,
+    mutation_rate=0.25,
+    sigma=0.1,
+    discrete_mutation="distance",
+    minimize=True,
+    seed=0,
+)
+
+result = me.run()</code></pre>
+          <p class="muted">See the script for the full evaluation function (2 features + 2 constraints) and plotting calls.</p>
+        </section>
+
+        <section id="structure">
+          <h2>Project structure</h2>
+          <pre><code>QD/
+├── docs/
+│   └── index.html              # HTML documentation
+├── qd/
+│   ├── __init__.py             # Public API exports
+│   ├── space.py                # Continuous / Integer / Categorical / SearchSpace
+│   ├── archive.py              # Archive + Elite + ArchiveSnapshot
+│   ├── map_elites.py           # MAP-Elites solver and result objects
+│   └── viz.py                  # Plotting utilities
+└── examples/
+    └── mixed_qd_example.py     # Single mixed example (2 features, 2 constraints)</code></pre>
+        </section>
+
+        <section id="notes">
+          <h2>Notes / limitations</h2>
+          <ul>
+            <li><strong>Dependencies:</strong> NumPy required; Matplotlib only for plotting.</li>
+            <li><strong>Constraints:</strong> feasible when <code>g(x) &lt;= constraint_tolerance</code>.</li>
+            <li><strong>Direction:</strong> minimization by default.</li>
+            <li><strong>Scope:</strong> MAP-Elites loop only (no surrogate/Bayesian QD outer loop).</li>
+            <li><strong>Reproducibility:</strong> set <code>seed</code> for deterministic runs.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+
+  </div>
+</body>
+</html>
