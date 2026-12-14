@@ -16,7 +16,7 @@ This repository is intentionally lightweight and teaching-oriented, while still 
 
 ## Reference
 
-This implementation follows the MAP-Elites idea (Algorithm 2 style) as used in:
+This implementation follows the constrained version of mixed continuous/discrete MAP-Elites idea as used in:
 
 > Brevault, L., & Balesdent, M. (2024). *Bayesian Quality-Diversity approaches for constrained optimization problems with mixed continuous, discrete and categorical variables*. Engineering Applications of Artificial Intelligence, 133, 108118.  
 > https://doi.org/10.1016/j.engappai.2024.108118
