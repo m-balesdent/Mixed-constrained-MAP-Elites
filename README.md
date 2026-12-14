@@ -227,7 +227,3 @@ It demonstrates:
 - Only inequality constraints of the form `g(x) <= constraint_tolerance` are supported directly.
 - For minimization, the reported QD score uses `sum(-objective)` over filled bins (offset `0` convention).
 - This is a compact educational implementation (not a full-featured QD framework).
-
-## License
-
-MIT (see `LICENSE`).
