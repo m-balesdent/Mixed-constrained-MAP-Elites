@@ -1,4 +1,4 @@
-# QD MAP-Elites (Mixed Variables + Constraints)
+# MAP-Elites (Mixed Variables + Constraints)
 
 A small, readable Python implementation of **MAP-Elites** (Quality-Diversity) for optimization problems with:
 
