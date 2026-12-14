@@ -12,7 +12,7 @@ This repository is intentionally lightweight and teaching-oriented, while still 
 
 ## Documentation
 
-- **API documentation (HTML):** [Documentation](https://github.com/m-balesdent/Mixed-constrained-MAP-Elites/docs/index.html)
+- **API documentation (HTML):** [Documentation](https://m-balesdent.github.io/Mixed-constrained-MAP-Elites/)
 
 ## Reference
 
