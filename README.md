@@ -12,8 +12,7 @@ This repository is intentionally lightweight and teaching-oriented, while still 
 
 ## Documentation
 
-- **API documentation (HTML):** [`docs/index.html`](docs/index.html)
-- If you enable GitHub Pages (from `/docs`), this becomes a web page (replace the URL): `https://<your-username>.github.io/MAPElites/`
+- **API documentation (HTML):** [Documentation](https://github.com/m-balesdent/Mixed-constrained-MAP-Elites)
 
 ## Reference
 
