@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the associated paper below."
+title: "QD MAP-Elites (Mixed Variables + Constraints)"
+type: software
+authors:
+  - name: "QD Toolbox Contributors"
+license: MIT
+repository-code: "https://github.com/<your-username>/MAPElites"
+preferred-citation:
+  type: article
+  authors:
+    - family-names: "Brevault"
+      given-names: "Loic"
+    - family-names: "Balesdent"
+      given-names: "Mathieu"
+  title: "Bayesian Quality-Diversity approaches for constrained optimization problems with mixed continuous, discrete and categorical variables"
+  journal: "Engineering Applications of Artificial Intelligence"
+  year: 2024
+  volume: 133
+  doi: "10.1016/j.engappai.2024.108118"

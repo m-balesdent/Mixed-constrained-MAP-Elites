@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qd-map-elites"
+version = "0.1.0"
+description = "A lightweight MAP-Elites (Quality-Diversity) toolbox for mixed-variable constrained optimization."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+  {name = "QD Toolbox Contributors"}
+]
+keywords = ["quality-diversity", "map-elites", "optimization", "evolutionary-algorithms", "mixed-variables"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Intended Audience :: Science/Research",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "numpy>=1.22",
+]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.7"]
+dev = ["pytest>=7"]
+
+[project.urls]
+Homepage = "https://github.com/<your-username>/MAPElites"
+Repository = "https://github.com/<your-username>/MAPElites"
+Issues = "https://github.com/<your-username>/MAPElites/issues"
+
+[tool.setuptools]
+packages = ["qd"]
